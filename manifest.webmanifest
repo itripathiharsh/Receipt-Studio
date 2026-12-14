@@ -1,0 +1,14 @@
+{
+  "name": "Receipt Studio — Invoice Maker",
+  "short_name": "Receipt Studio",
+  "description": "Create polished bills and export them as print-ready PDFs.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#f6f3ed",
+  "theme_color": "#18231e",
+  "orientation": "any",
+  "icons": [
+    { "src": "/assets/app-icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+  ]
+}

@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#18231e">
+  <meta name="description" content="Create elegant bills of supply and print them as PDF.">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <title>Receipt Studio — Invoice maker</title>
+  <link rel="icon" href="/assets/app-icon.svg" type="image/svg+xml">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar" aria-label="Main navigation">
+      <a class="brand" href="#home" aria-label="Receipt Studio home">
+        <span class="brand-mark"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M8 4h16a2 2 0 0 1 2 2v22l-3-2-3 2-4-2-4 2-3-2-3 2V6a2 2 0 0 1 2-2Z"/><path d="M11 10h10M11 14h7M11 20h10"/></svg></span>
+        <span class="brand-copy"><strong>receipt<span>studio</span></strong><small>INVOICE WORKSPACE</small></span>
+      </a>
+
+      <div class="nav-label">WORKSPACE</div>
+      <nav class="side-nav">
+        <button class="nav-item is-active" data-view="dashboard"><span class="nav-icon">⌂</span><span>Overview</span></button>
+        <button class="nav-item" data-action="new"><span class="nav-icon nav-plus">＋</span><span>New invoice</span></button>
+      </nav>
+
+      <div class="sidebar-note">
+        <span class="local-lock"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5.5 8V6a4.5 4.5 0 0 1 9 0v2M4 8h12v9H4z"/></svg></span>
+        <div><strong>Your work stays yours</strong><span>Invoices are saved on this device.</span></div>
+      </div>
+      <div class="sidebar-bottom"><span class="avatar">RS</span><div><strong>Receipt Studio</strong><span>Personal workspace</span></div><span class="live-dot" title="Ready"></span></div>
+    </aside>
+
+    <main class="main-area">
+      <header class="topbar">
+        <div class="mobile-brand"><span class="brand-mark"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M8 4h16a2 2 0 0 1 2 2v22l-3-2-3 2-4-2-4 2-3-2-3 2V6a2 2 0 0 1 2-2Z"/><path d="M11 10h10M11 14h7M11 20h10"/></svg></span><strong>receipt<span>studio</span></strong></div>
+        <div class="topbar-crumb"><span>Workspace</span><span class="crumb-slash">/</span><strong id="crumbCurrent">Overview</strong></div>
+        <div class="topbar-actions">
+          <span class="saved-indicator"><i></i><span id="saveStatus">All changes saved</span></span>
+          <button class="button button-quiet install-button" id="installButton" hidden><span class="install-icon">↓</span> Install app</button>
+          <button class="avatar avatar-small" title="Receipt Studio">RS</button>
+        </div>
+      </header>
+
+      <section class="view dashboard-view" id="dashboardView">
+        <div class="welcome-row">
+          <div><div class="eyebrow"><span class="eyebrow-line"></span> YOUR BILLING DESK</div><h1>Let’s make it <em>official.</em></h1><p>Create a polished bill in minutes, then print it or save it as a PDF.</p></div>
+          <button class="button button-primary button-large" data-action="new"><span class="button-plus">＋</span> Create invoice <span class="button-arrow">↗</span></button>
+        </div>
+
+        <div class="stats-grid">
+          <article class="stat-card stat-hero"><div class="stat-top"><span class="stat-icon">▤</span><span class="stat-period">ALL TIME</span></div><div class="stat-value" id="statCount">0</div><div class="stat-caption">Invoices created</div><div class="stat-foot">Your business, beautifully presented.</div><div class="stat-orbit orbit-one"></div><div class="stat-orbit orbit-two"></div></article>
+          <article class="stat-card"><div class="stat-top"><span class="stat-icon stat-icon-sand">₹</span><span class="stat-period">ALL INVOICES</span></div><div class="stat-value" id="statBilled">₹0</div><div class="stat-caption">Total billed</div><div class="stat-foot"><span class="tiny-dash"></span>Based on saved invoices</div></article>
+          <article class="stat-card"><div class="stat-top"><span class="stat-icon stat-icon-green">↗</span><span class="stat-period">OUTSTANDING</span></div><div class="stat-value" id="statDue">₹0</div><div class="stat-caption">Yet to be received</div><div class="stat-foot"><span class="status-pill"><i></i> Up to date</span></div></article>
+        </div>
+
+        <section class="recent-section">
+          <div class="section-heading"><div><div class="eyebrow eyebrow-muted">YOUR PAPER TRAIL</div><h2>Recent invoices</h2></div><button class="text-button" id="viewAllButton">View all <span>↗</span></button></div>
+          <div class="recent-card" id="recentCard">
+            <div class="recent-table-head"><span>INVOICE</span><span>CLIENT</span><span>DATE</span><span>AMOUNT</span><span>STATUS</span><span></span></div>
+            <div id="recentRows"></div>
+            <div class="empty-state" id="emptyState"><div class="empty-art"><span class="empty-spark">✳</span><span class="empty-page"><i></i><i></i><i></i></span></div><h3>Your next invoice starts here.</h3><p>Make a great first impression with a bill that looks as good as your work.</p><button class="button button-outline" data-action="new">Create your first invoice <span>↗</span></button></div>
+          </div>
+        </section>
+        <footer class="page-foot"><span>RECEIPT STUDIO</span><span>Made for the way you work.</span><span class="foot-ornament">✳</span></footer>
+      </section>
+
+      <section class="view editor-view" id="editorView" hidden>
+        <div class="editor-heading">
+          <button class="back-button" id="backButton" aria-label="Back to overview">←</button>
+          <div><div class="eyebrow eyebrow-muted">DOCUMENT DESIGNER <span class="heading-separator">·</span> <span id="editorNumber">NEW DOCUMENT</span></div><h1>New invoice</h1></div>
+          <div class="editor-heading-actions"><button class="button button-quiet save-button" id="saveButton"><span>✓</span> Save draft</button><button class="button button-primary" id="printButton"><span class="print-icon">↗</span> Print / Save PDF</button></div>
+        </div>
+
+        <div class="mobile-tabs" role="tablist" aria-label="Editor panels"><button class="mobile-tab is-active" data-mobile-pane="edit">Edit details</button><button class="mobile-tab" data-mobile-pane="preview">Live preview <span class="preview-tab-dot"></span></button></div>
+
+        <div class="workspace-grid">
+          <div class="editor-column" id="editorColumn">
+            <section class="form-card">
+              <div class="form-card-heading"><span class="step-number">01</span><div><h2>Your business</h2><p>These details appear at the top of the bill.</p></div><span class="section-check">✓</span></div>
+              <div class="field-grid">
+                <label class="field field-wide"><span>Business name</span><input data-field="seller.name" autocomplete="organization" placeholder="e.g. Hanumant Enterprise"></label>
+                <label class="field field-wide"><span>Business address</span><input data-field="seller.address" autocomplete="street-address" placeholder="Street, area, city, state & PIN"></label>
+                <label class="field field-wide"><span>Mobile number</span><div class="input-prefix"><b>+91</b><input data-field="seller.phone" autocomplete="tel-national" inputmode="tel" placeholder="98765 43210"></div></label>
+              </div>
+            </section>
+
+            <section class="form-card">
+              <div class="form-card-heading"><span class="step-number">02</span><div><h2>Bill details</h2><p>Who is this invoice for?</p></div></div>
+              <div class="field-grid field-grid-two">
+                <label class="field field-wide"><span>Customer / business name</span><input data-field="buyer" placeholder="Name on the bill"></label>
+                <label class="field"><span>Invoice number</span><div class="input-prefix number-prefix"><b>#</b><input data-field="invoiceNumber" placeholder="001"></div></label>
+                <label class="field"><span>Invoice date</span><input data-field="date" type="date"></label>
+              </div>
+            </section>
+
+            <section class="form-card items-card">
+              <div class="form-card-heading"><span class="step-number">03</span><div><h2>Items & services</h2><p>Add each line you’re billing for.</p></div><button class="icon-button add-item-button" id="addItemButton" title="Add an item">＋</button></div>
+              <div class="line-items-head"><span>DESCRIPTION</span><span>QTY.</span><span>RATE (₹)</span><span></span></div>
+              <div class="line-items-editor" id="lineItemsEditor"></div>
+              <button class="add-line-button" id="addLineButton"><span>＋</span> Add another item</button>
+            </section>
+
+            <section class="form-card">
+              <div class="form-card-heading"><span class="step-number">04</span><div><h2>Payment & terms</h2><p>Set the amount already received and your terms.</p></div></div>
+              <div class="field-grid field-grid-two">
+                <label class="field"><span>Amount received (₹)</span><div class="input-prefix"><b>₹</b><input data-field="received" type="number" min="0" step="0.01" inputmode="decimal" placeholder="0"></div></label>
+                <label class="field"><span>Authorised signatory</span><input data-field="signatory" placeholder="Name on the signature"></label>
+                <label class="field field-wide"><span>Terms & conditions <small>One point per line</small></span><textarea data-field="terms" rows="3" placeholder="Goods once sold will not be taken back or exchanged&#10;All disputes are subject to [CITY] jurisdiction only"></textarea></label>
+              </div>
+            </section>
+
+            <section class="form-card brand-card">
+              <div class="form-card-heading"><span class="step-number">05</span><div><h2>Make it yours</h2><p>Choose an invoice background and how to add your signature.</p></div></div>
+              <div class="upload-grid">
+                <div class="upload-control"><div class="upload-label"><span class="upload-icon">▧</span><div><strong>Background image</strong><span>Landscape image · JPG, PNG, SVG</span></div></div><input type="file" id="backgroundUpload" accept="image/*" hidden><button class="upload-button" data-upload="backgroundUpload" id="backgroundUploadButton">Choose image <span>↗</span></button><button class="remove-upload" data-remove="background" hidden>Remove background</button></div>
+                <div class="upload-control signature-control">
+                  <div class="upload-label"><span class="upload-icon upload-icon-ink">✍</span><div><strong>Your signature</strong><span>Upload, type, or draw it by hand.</span></div></div>
+                  <div class="signature-mode-switch" role="group" aria-label="Signature method">
+                    <button type="button" data-signature-mode="upload" aria-pressed="true">Upload</button>
+                    <button type="button" data-signature-mode="type" aria-pressed="false">Type</button>
+                    <button type="button" data-signature-mode="draw" aria-pressed="false">Draw</button>
+                  </div>
+                  <div class="signature-mode-panel" id="signatureUploadPanel">
+                    <input type="file" id="signatureUpload" accept="image/*" hidden>
+                    <button class="upload-button" data-upload="signatureUpload" id="signatureUploadButton">Choose signature <span>↗</span></button>
+                    <button class="remove-upload" data-remove="signature" hidden>Remove signature</button>
+                  </div>
+                  <div class="signature-mode-panel" id="signatureTypePanel" hidden>
+                    <label class="field signature-name-field"><span>Name to sign</span><input data-field="signatureText" placeholder="Type your name"></label>
+                    <p class="signature-help">We’ll style it to look handwritten on the bill.</p>
+                  </div>
+                  <div class="signature-mode-panel" id="signatureDrawPanel" hidden>
+                    <canvas id="signatureCanvas" width="960" height="240" aria-label="Draw your signature here"></canvas>
+                    <div class="signature-draw-actions"><span id="signatureCanvasHint">Draw with your finger, mouse, or stylus.</span><button type="button" class="remove-upload" id="clearSignatureButton">Clear</button></div>
+                  </div>
+                </div>
+              </div>
+              <p class="privacy-note"><span>◈</span> Images and invoice data are stored in this browser on this device.</p>
+            </section>
+          </div>
+
+          <aside class="preview-column" id="previewColumn">
+            <div class="preview-toolbar"><div><span class="preview-live-dot"></span><strong>Live preview</strong><span class="preview-subtitle">Updates as you type</span></div><span class="paper-size">2:1 <i>·</i> WIDE FORMAT</span></div>
+            <div class="paper-wrap"><article class="invoice-paper" id="invoicePaper" aria-label="Invoice preview">
+              <div class="invoice-background" id="previewBackground" aria-hidden="true"></div>
+              <div class="invoice-content">
+                <div class="bill-ribbon"><strong id="previewType">BILL OF SUPPLY</strong><span>ORIGINAL FOR RECIPIENT</span></div>
+                <header class="invoice-company"><h2 id="previewSeller">Your Business Name</h2><p id="previewAddress">Business address</p><strong>MOBILE: <span id="previewPhone">—</span></strong></header>
+                <section class="invoice-meta">
+                  <div class="invoice-buyer"><span>BILL TO</span><strong id="previewBuyer">Customer name</strong></div>
+                  <div class="invoice-number-box"><span>Invoice No.</span><strong id="previewInvoiceNo">001</strong></div>
+                  <div class="invoice-date-box"><span>Invoice Date</span><strong id="previewDate">—</strong></div>
+                </section>
+                <table class="invoice-table">
+                  <thead><tr><th class="col-sno">S.NO.</th><th class="col-item">ITEMS/SERVICES</th><th class="col-qty">QTY.</th><th class="col-rate">RATE</th><th class="col-amount">AMOUNT</th></tr></thead>
+                  <tbody id="previewItems"></tbody>
+                  <tfoot><tr><td></td><td class="total-label">TOTAL</td><td class="total-qty" id="previewQty">0</td><td></td><td class="total-amount" id="previewTotal">₹0</td></tr></tfoot>
+                </table>
+                <div class="received-line"><strong>Received Amount:</strong><span id="previewReceived">₹0</span><span class="balance-label">BALANCE DUE</span><strong id="previewDue">₹0</strong></div>
+                <footer class="invoice-footer">
+                  <div class="invoice-terms"><h3>Terms and Conditions</h3><ol id="previewTerms"><li>Goods once sold will not be taken back or exchanged</li><li>All disputes are subject to [CITY] jurisdiction only</li></ol></div>
+                  <div class="invoice-signature"><div class="typed-signature" id="previewTypedSignature" hidden></div><img id="previewSignature" alt="Authorised signatory" hidden><div class="sign-line"></div><span>Authorised Signatory For</span><strong id="previewSignatory">Your Business Name</strong></div>
+                </footer>
+              </div>
+            </article></div>
+            <div class="preview-caption"><span class="preview-caption-icon">✳</span><div><strong>Just how it’ll print.</strong><span>Use “Print / Save PDF” to make a shareable copy.</span></div></div>
+          </aside>
+        </div>
+      </section>
+      <div class="toast" id="toast" role="status" aria-live="polite"></div>
+    </main>
+  </div>
+  <script src="/app.js" defer></script>
+</body>
+</html>
