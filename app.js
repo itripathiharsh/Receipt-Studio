@@ -1,6 +1,7 @@
 (() => {
   const CURRENT_KEY = 'receipt-studio-current-v1';
   const DOCS_KEY = 'receipt-studio-documents-v1';
+  const ACTIVE_KEY = 'receipt-studio-active-v1';
   const $ = (selector, root = document) => root.querySelector(selector);
   const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
 
@@ -18,7 +19,7 @@
   });
 
   let state = readCurrent();
-  let activeDocId = null;
+  let activeDocId = localStorage.getItem(ACTIVE_KEY);
   let deferredInstallPrompt = null;
   let saveTimer = 0;
   let toastTimer = 0;
@@ -59,6 +60,19 @@
     } catch {
       showToast('Storage is full. Try a smaller background image.');
       return false;
+    }
+  }
+
+  // Remember which saved invoice the current draft belongs to, so a reload
+  // followed by "Save" updates it instead of creating a copy.
+  function setActiveDoc(id) {
+    activeDocId = id;
+    try {
+      if (id) localStorage.setItem(ACTIVE_KEY, id);
+      else localStorage.removeItem(ACTIVE_KEY);
+      localStorage.setItem(CURRENT_KEY, JSON.stringify(state));
+    } catch {
+      showToast('Storage is full. Try a smaller background image.');
     }
   }
 
@@ -213,7 +227,7 @@
       if (index >= 0) docs[index] = { ...docs[index], state: structuredClone(state), savedAt: now };
       else docs.unshift({ id: activeDocId, state: structuredClone(state), savedAt: now });
     } else {
-      activeDocId = (window.crypto?.randomUUID?.() || `doc-${Date.now()}-${Math.random().toString(16).slice(2)}`);
+      setActiveDoc(window.crypto?.randomUUID?.() || `doc-${Date.now()}-${Math.random().toString(16).slice(2)}`);
       docs.unshift({ id: activeDocId, state: structuredClone(state), savedAt: now });
     }
     if (!putDocs(docs)) return false;
@@ -246,6 +260,7 @@
     $('#statCount').textContent = String(docs.length);
     $('#statBilled').textContent = rupees(combined.billed);
     $('#statDue').textContent = rupees(combined.due);
+    $('.status-pill').innerHTML = `<i></i> ${combined.due > 0 ? 'Payment pending' : 'Up to date'}`;
     $('#recentRows').innerHTML = (showAllDocs ? docs : docs.slice(0, 6)).map(doc => {
       const docState = doc.state || {};
       const amount = calculateDoc(doc);
@@ -286,7 +301,7 @@
 
   function startNewInvoice() {
     state = defaultState(nextInvoiceNumber());
-    activeDocId = null;
+    setActiveDoc(null);
     renderForm();
     $('.workspace-grid').classList.remove('mobile-show-preview');
     $$('.mobile-tab').forEach(tab => tab.classList.toggle('is-active', tab.dataset.mobilePane === 'edit'));
@@ -296,7 +311,6 @@
   function openDocument(id) {
     const doc = getDocs().find(item => item.id === id);
     if (!doc) return;
-    activeDocId = doc.id;
     const base = defaultState(doc.state?.invoiceNumber || '001');
     state = {
       ...base,
@@ -304,6 +318,7 @@
       seller: { ...base.seller, ...(doc.state?.seller || {}) },
       items: Array.isArray(doc.state?.items) && doc.state.items.length ? doc.state.items : base.items
     };
+    setActiveDoc(doc.id);
     renderForm();
     $('.workspace-grid').classList.remove('mobile-show-preview');
     $$('.mobile-tab').forEach(tab => tab.classList.toggle('is-active', tab.dataset.mobilePane === 'edit'));
@@ -313,7 +328,7 @@
   function removeDocument(id) {
     const docs = getDocs().filter(doc => doc.id !== id);
     putDocs(docs);
-    if (activeDocId === id) activeDocId = null;
+    if (activeDocId === id) setActiveDoc(null);
     renderDashboard();
     showToast('Invoice removed from this device.');
   }

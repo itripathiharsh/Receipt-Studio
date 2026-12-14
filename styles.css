@@ -396,9 +396,9 @@ h1, h2, h3, p { margin-top: 0; }
   .app-shell, .main-area, .editor-view, .workspace-grid, .preview-column, .paper-wrap { display: contents !important; }
   .sidebar, .topbar, .dashboard-view, .editor-heading, .mobile-tabs, .editor-column, .preview-toolbar, .preview-caption, .toast { display: none !important; }
   #invoicePaper, #invoicePaper * { visibility: visible !important; }
-  #invoicePaper { position: relative !important; display: block !important; width: 285mm !important; height: auto !important; min-height: 144mm !important; aspect-ratio: auto !important; margin: 0 !important; overflow: visible !important; border: 1px solid #252117 !important; box-shadow: none !important; break-inside: auto !important; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+  #invoicePaper { position: relative !important; display: block !important; width: 285mm !important; height: auto !important; min-height: 0 !important; aspect-ratio: auto !important; margin: 0 !important; overflow: visible !important; border: 1px solid #252117 !important; box-shadow: none !important; break-inside: auto !important; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
   #invoicePaper .invoice-background { background-size: 100% 50cqw !important; filter: saturate(.35) brightness(1.05) contrast(1.08) !important; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
-  #invoicePaper .invoice-content { height: auto !important; min-height: 144mm !important; padding: 3.1mm 5.6mm !important; font-size: 8pt !important; }
+  #invoicePaper .invoice-content { height: auto !important; min-height: 143mm !important; padding: 3.1mm 5.6mm !important; font-size: 8pt !important; }
   #invoicePaper .invoice-table { height: auto !important; }
   #invoicePaper .invoice-table tbody { height: auto !important; }
   #invoicePaper .invoice-table thead { display: table-header-group !important; }
