@@ -18,10 +18,10 @@ To install on a phone, host the folder on an HTTPS website, open it in the mobil
 
 ## Deploy to Cloudflare
 
-The static app is configured for Cloudflare Workers. Install dependencies with `npm install`, set `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` in your shell, then run:
+The site is live at <https://receiptstudio.pages.dev> (Cloudflare Pages). To publish an update, first change `CACHE_NAME` in `sw.js` so returning visitors get the new files, then run:
 
 ```powershell
 npm run deploy
 ```
 
-Only the website files are published; local server and project files are excluded by `.assetsignore`.
+This needs a signed-in Wrangler (`npx wrangler login`). Only the website files, copied into `deploy/`, are published.

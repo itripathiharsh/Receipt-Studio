@@ -5,8 +5,9 @@
   "description": "A polished, installable invoice and bill of supply studio.",
   "scripts": {
     "start": "node server.js",
-    "deploy": "wrangler deploy",
-    "preview": "wrangler dev"
+    "deploy": "npm run stage && wrangler pages deploy deploy --project-name receiptstudio --branch main --commit-dirty=true",
+    "preview": "wrangler dev",
+    "stage": "node -e \"const fs=require('fs');fs.rmSync('deploy',{recursive:true,force:true});for(const f of ['index.html','app.js','styles.css','sw.js','manifest.webmanifest','assets'])fs.cpSync(f,'deploy/'+f,{recursive:true})\""
   },
   "devDependencies": {
     "wrangler": "^4.173.1"
