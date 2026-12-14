@@ -10,6 +10,7 @@
     "stage": "node -e \"const fs=require('fs');fs.rmSync('deploy',{recursive:true,force:true});for(const f of ['index.html','app.js','styles.css','sw.js','manifest.webmanifest','assets'])fs.cpSync(f,'deploy/'+f,{recursive:true})\""
   },
   "devDependencies": {
+    "html2canvas": "^1.4.1",
     "wrangler": "^4.173.1"
   }
 }

@@ -12,7 +12,7 @@ node server.js
 
 Then open <http://localhost:4173>.
 
-There are no third-party dependencies. Invoice data and uploaded images stay in the current browser's local storage. Use **Print / Save PDF** and choose **Save as PDF** in the print dialog.
+The PNG export uses the bundled `html2canvas` library. Invoice data, company profiles, signatures, and uploaded images stay in the current browser's local storage. Use **PNG** to download an image of the invoice or **Print / Save PDF** and choose **Save as PDF** in the print dialog.
 
 To install on a phone, host the folder on an HTTPS website, open it in the mobile browser, and choose **Install app** or **Add to Home Screen**. The local server is only for previewing on this computer.
 

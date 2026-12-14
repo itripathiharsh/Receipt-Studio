@@ -2,6 +2,8 @@
   const CURRENT_KEY = 'receipt-studio-current-v1';
   const DOCS_KEY = 'receipt-studio-documents-v1';
   const ACTIVE_KEY = 'receipt-studio-active-v1';
+  const BUSINESS_PROFILES_KEY = 'receipt-studio-business-profiles-v1';
+  const ACTIVE_BUSINESS_KEY = 'receipt-studio-active-business-v1';
   const $ = (selector, root = document) => root.querySelector(selector);
   const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
 
@@ -9,14 +11,41 @@
     const date = new Date();
     return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
   };
-  const defaultState = (number = '001') => ({
-    seller: { name: '', address: '', phone: '' },
-    buyer: '', invoiceNumber: number, date: today(), received: '0',
-    terms: 'Goods once sold will not be taken back or exchanged\nAll disputes are subject to [CITY] jurisdiction only',
-    signatory: '', background: '/assets/invoice-background.png', signature: '',
-    signatureMode: 'upload', signatureText: '', drawnSignature: '',
-    items: [{ description: '', quantity: '1 PCS', rate: '0' }]
-  });
+  function businessKey(name) {
+    return String(name || '').normalize('NFKC').trim().replace(/\s+/g, ' ').toLowerCase();
+  }
+
+  function getBusinessProfiles() {
+    try {
+      const value = JSON.parse(localStorage.getItem(BUSINESS_PROFILES_KEY));
+      return value && typeof value === 'object' && !Array.isArray(value) ? value : {};
+    } catch {
+      return {};
+    }
+  }
+
+  function getBusinessProfile(key) {
+    return key ? getBusinessProfiles()[key] || null : null;
+  }
+
+  function activeBusinessProfile() {
+    const key = localStorage.getItem(ACTIVE_BUSINESS_KEY) || '';
+    return { key, profile: getBusinessProfile(key) };
+  }
+
+  const defaultState = (number = '001') => {
+    const { key, profile } = activeBusinessProfile();
+    const signatureMode = ['upload', 'type', 'draw'].includes(profile?.signatureMode) ? profile.signatureMode : 'upload';
+    return {
+      seller: { name: '', address: '', phone: '', ...(profile?.seller || {}) },
+      buyer: '', invoiceNumber: number, date: today(), received: '0',
+      terms: 'Goods once sold will not be taken back or exchanged\nAll disputes are subject to [CITY] jurisdiction only',
+      signatory: profile?.signatory || '', background: '/assets/invoice-background.png', signature: profile?.signature || '',
+      signatureMode, signatureText: profile?.signatureText || '', drawnSignature: profile?.drawnSignature || '',
+      businessProfileKey: key, signatureOwnerKey: profile?.signatureOwnerKey || key,
+      items: [{ description: '', quantity: '1 PCS', rate: '0' }]
+    };
+  };
 
   let state = readCurrent();
   let activeDocId = localStorage.getItem(ACTIVE_KEY);
@@ -24,21 +53,35 @@
   let saveTimer = 0;
   let toastTimer = 0;
   let showAllDocs = false;
+  let editingBusinessName = false;
+  let businessNameEditFromKey = '';
 
   function readCurrent() {
     try {
       const stored = JSON.parse(localStorage.getItem(CURRENT_KEY));
       if (!stored || typeof stored !== 'object') return defaultState();
       const base = defaultState(stored.invoiceNumber || '001');
-      return {
+      const seller = { ...base.seller, ...(stored.seller || {}) };
+      const activeProfile = activeBusinessProfile().profile;
+      if (activeProfile?.seller) {
+        for (const key of ['name', 'address', 'phone']) {
+          if (!String(seller[key] || '').trim()) seller[key] = activeProfile.seller[key] || '';
+        }
+      }
+      const current = {
         ...base,
         ...stored,
-        seller: { ...base.seller, ...(stored.seller || {}) },
+        seller,
         items: Array.isArray(stored.items) && stored.items.length ? stored.items : base.items,
         background: !stored.background || ['/assets/heritage-watermark.svg', '/assets/receipt-watermark.png'].includes(stored.background)
           ? '/assets/invoice-background.png'
           : stored.background
       };
+      current.businessProfileKey = stored.businessProfileKey || businessKey(seller.name);
+      current.signatureOwnerKey = stored.signatureOwnerKey || (current.signature || current.drawnSignature || current.signatureText
+        ? businessKey(seller.name)
+        : current.businessProfileKey);
+      return current;
     } catch {
       return defaultState();
     }
@@ -74,6 +117,81 @@
     } catch {
       showToast('Storage is full. Try a smaller background image.');
     }
+  }
+
+  function rememberBusinessProfile(key = state.businessProfileKey || businessKey(state.seller.name)) {
+    if (!key) return;
+    const profiles = getBusinessProfiles();
+    const saved = profiles[key] || {};
+    const profile = {
+      ...saved,
+      seller: { ...state.seller, name: state.seller.name.trim() || saved.seller?.name || '' },
+      signatory: state.signatory || ''
+    };
+    const hasSignature = Boolean(state.signature || state.drawnSignature || state.signatureText.trim());
+    if (state.signatureOwnerKey === key || (!state.signatureOwnerKey && !hasSignature)) {
+      profile.signatureMode = state.signatureMode;
+      profile.signatureText = state.signatureText || '';
+      profile.signature = state.signature || '';
+      profile.drawnSignature = state.drawnSignature || '';
+      profile.signatureOwnerKey = key;
+    }
+    profiles[key] = profile;
+    try {
+      localStorage.setItem(BUSINESS_PROFILES_KEY, JSON.stringify(profiles));
+      localStorage.setItem(ACTIVE_BUSINESS_KEY, key);
+      state.businessProfileKey = key;
+    } catch {
+      showToast('Business details could not be saved on this device.');
+    }
+  }
+
+  function applyBusinessProfile(key, profile, typedName = '') {
+    state.seller = {
+      name: typedName || profile.seller?.name || '',
+      address: profile.seller?.address || '',
+      phone: profile.seller?.phone || ''
+    };
+    state.signatory = profile.signatory || '';
+    state.signatureMode = ['upload', 'type', 'draw'].includes(profile.signatureMode) ? profile.signatureMode : 'upload';
+    state.signatureText = profile.signatureText || '';
+    state.signature = profile.signature || '';
+    state.drawnSignature = profile.drawnSignature || '';
+    state.businessProfileKey = key;
+    state.signatureOwnerKey = profile.signatureOwnerKey || key;
+    localStorage.setItem(ACTIVE_BUSINESS_KEY, key);
+  }
+
+  function syncBusinessProfileFields(caretPosition) {
+    const fields = {
+      'seller.name': state.seller.name,
+      'seller.address': state.seller.address,
+      'seller.phone': state.seller.phone,
+      signatory: state.signatory,
+      signatureText: state.signatureText
+    };
+    for (const [path, value] of Object.entries(fields)) {
+      const field = $(`[data-field="${path}"]`);
+      if (field) field.value = value || '';
+    }
+    renderSignatureControls();
+    renderInvoice();
+    const nameField = $('[data-field="seller.name"]');
+    if (nameField && Number.isInteger(caretPosition)) {
+      nameField.focus();
+      const position = Math.min(caretPosition, nameField.value.length);
+      nameField.setSelectionRange(position, position);
+    }
+  }
+
+  function finishBusinessNameEdit() {
+    const key = businessKey(state.seller.name);
+    state.businessProfileKey = key;
+    editingBusinessName = false;
+    businessNameEditFromKey = '';
+    if (key) rememberBusinessProfile(key);
+    else localStorage.removeItem(ACTIVE_BUSINESS_KEY);
+    queueSave();
   }
 
   function escapeHtml(value) {
@@ -132,6 +250,20 @@
     image.src = savedDrawing;
   }
 
+  function renderSignatureControls() {
+    $('#signatureUploadButton').innerHTML = `${state.signature ? 'Replace signature' : 'Choose signature'} <span>↗</span>`;
+    $('[data-remove="signature"]').hidden = !state.signature;
+    $$('[data-signature-mode]').forEach(button => {
+      const selected = button.dataset.signatureMode === state.signatureMode;
+      button.setAttribute('aria-pressed', String(selected));
+    });
+    $('#signatureUploadPanel').hidden = state.signatureMode !== 'upload';
+    $('#signatureTypePanel').hidden = state.signatureMode !== 'type';
+    $('#signatureDrawPanel').hidden = state.signatureMode !== 'draw';
+    $('#signatureCanvasHint').textContent = state.drawnSignature ? 'Signature saved to your bill.' : 'Draw with your finger, mouse, or stylus.';
+    if (state.signatureMode === 'draw') restoreSignatureCanvas();
+  }
+
   function renderForm() {
     $$('[data-field]').forEach(input => {
       const path = input.dataset.field;
@@ -146,18 +278,8 @@
         <button class="remove-line" data-remove-item="${index}" aria-label="Remove item ${index + 1}" title="Remove item">×</button>
       </div>`).join('');
     $('#backgroundUploadButton').innerHTML = `${state.background && state.background !== '/assets/invoice-background.png' ? 'Replace image' : 'Choose image'} <span>↗</span>`;
-    $('#signatureUploadButton').innerHTML = `${state.signature ? 'Replace signature' : 'Choose signature'} <span>↗</span>`;
     $('[data-remove="background"]').hidden = !state.background || state.background === '/assets/invoice-background.png';
-    $('[data-remove="signature"]').hidden = !state.signature;
-    $$('[data-signature-mode]').forEach(button => {
-      const selected = button.dataset.signatureMode === state.signatureMode;
-      button.setAttribute('aria-pressed', String(selected));
-    });
-    $('#signatureUploadPanel').hidden = state.signatureMode !== 'upload';
-    $('#signatureTypePanel').hidden = state.signatureMode !== 'type';
-    $('#signatureDrawPanel').hidden = state.signatureMode !== 'draw';
-    $('#signatureCanvasHint').textContent = state.drawnSignature ? 'Signature saved to your bill.' : 'Draw with your finger, mouse, or stylus.';
-    if (state.signatureMode === 'draw') restoreSignatureCanvas();
+    renderSignatureControls();
     $('#editorNumber').textContent = state.invoiceNumber ? `INVOICE #${state.invoiceNumber}` : 'NEW DOCUMENT';
     renderInvoice();
   }
@@ -187,11 +309,13 @@
     $('#previewTerms').innerHTML = terms.length ? terms.map(term => `<li>${escapeHtml(term)}</li>`).join('') : '';
     const typedSignature = $('#previewTypedSignature');
     const typedName = state.signatureText.trim() || (state.signatureMode === 'type' ? state.signatory.trim() : '');
+    const currentBusinessKey = businessKey(state.seller.name);
+    const signatureBelongsToBusiness = !state.signatureOwnerKey || state.signatureOwnerKey === currentBusinessKey;
     typedSignature.textContent = typedName;
-    typedSignature.hidden = state.signatureMode !== 'type' || !typedName;
+    typedSignature.hidden = state.signatureMode !== 'type' || !typedName || !signatureBelongsToBusiness;
     const signature = $('#previewSignature');
     const signatureImage = state.signatureMode === 'draw' ? state.drawnSignature : state.signature;
-    signature.hidden = state.signatureMode === 'type' || !signatureImage;
+    signature.hidden = state.signatureMode === 'type' || !signatureImage || !signatureBelongsToBusiness;
     if (signatureImage) signature.src = signatureImage;
     $('#saveStatus').textContent = 'All changes saved';
   }
@@ -220,6 +344,8 @@
   }
 
   function saveDocument(quiet = false) {
+    if (editingBusinessName) finishBusinessNameEdit();
+    if (state.seller.name.trim()) rememberBusinessProfile(businessKey(state.seller.name));
     const docs = getDocs();
     const now = new Date().toISOString();
     if (activeDocId) {
@@ -300,6 +426,8 @@
   }
 
   function startNewInvoice() {
+    if (editingBusinessName) finishBusinessNameEdit();
+    if (state.seller.name.trim()) rememberBusinessProfile(businessKey(state.seller.name));
     state = defaultState(nextInvoiceNumber());
     setActiveDoc(null);
     renderForm();
@@ -318,6 +446,11 @@
       seller: { ...base.seller, ...(doc.state?.seller || {}) },
       items: Array.isArray(doc.state?.items) && doc.state.items.length ? doc.state.items : base.items
     };
+    state.businessProfileKey = doc.state?.businessProfileKey || businessKey(state.seller.name);
+    state.signatureOwnerKey = doc.state?.signatureOwnerKey || (state.signature || state.drawnSignature || state.signatureText
+      ? businessKey(state.seller.name)
+      : state.businessProfileKey);
+    if (state.businessProfileKey) rememberBusinessProfile(state.businessProfileKey);
     setActiveDoc(doc.id);
     renderForm();
     $('.workspace-grid').classList.remove('mobile-show-preview');
@@ -362,6 +495,68 @@
     });
   }
 
+  function downloadPng(canvas) {
+    return new Promise((resolve, reject) => {
+      const filename = `invoice-${String(state.invoiceNumber || 'draft').replace(/[^a-z0-9_-]+/gi, '-')}.png`;
+      const link = document.createElement('a');
+      link.download = filename;
+      if (canvas.toBlob) {
+        canvas.toBlob(blob => {
+          if (!blob) { reject(new Error('PNG encoding failed')); return; }
+          const url = URL.createObjectURL(blob);
+          link.href = url;
+          document.body.appendChild(link);
+          link.click();
+          link.remove();
+          window.setTimeout(() => URL.revokeObjectURL(url), 1500);
+          resolve();
+        }, 'image/png');
+      } else {
+        link.href = canvas.toDataURL('image/png');
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        resolve();
+      }
+    });
+  }
+
+  async function exportInvoicePng() {
+    const button = $('#pngButton');
+    const workspace = $('.workspace-grid');
+    const mobile = window.matchMedia('(max-width: 760px)').matches;
+    const wasPreview = workspace.classList.contains('mobile-show-preview');
+    const previousScroll = window.scrollY;
+    button.disabled = true;
+    button.setAttribute('aria-busy', 'true');
+    try {
+      saveCurrent();
+      if (mobile && !wasPreview) workspace.classList.add('mobile-show-preview');
+      await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+      const paper = $('#invoicePaper');
+      const rect = paper.getBoundingClientRect();
+      if (!rect.width || !rect.height) throw new Error('Invoice preview is not visible');
+      const scale = Math.max(1, Math.min(3, 2800 / rect.width, 6000 / rect.height));
+      const canvas = await window.html2canvas(paper, {
+        scale,
+        useCORS: true,
+        allowTaint: false,
+        backgroundColor: null,
+        imageTimeout: 15000,
+        logging: false
+      });
+      await downloadPng(canvas);
+      showToast('Invoice PNG downloaded.');
+    } catch (error) {
+      showToast('Could not create the PNG. Try again.');
+    } finally {
+      if (mobile && !wasPreview) workspace.classList.remove('mobile-show-preview');
+      window.scrollTo(0, previousScroll);
+      button.disabled = false;
+      button.removeAttribute('aria-busy');
+    }
+  }
+
   function bindEvents() {
     $('.side-nav').addEventListener('click', event => {
       const button = event.target.closest('button');
@@ -373,10 +568,16 @@
       const signatureMode = event.target.closest('[data-signature-mode]');
       if (signatureMode) {
         state.signatureMode = signatureMode.dataset.signatureMode;
+        const profileKey = businessKey(state.seller.name);
+        if (profileKey) {
+          state.businessProfileKey = profileKey;
+          state.signatureOwnerKey = profileKey;
+        }
         if (state.signatureMode === 'type' && !state.signatureText.trim() && state.signatory.trim()) {
           state.signatureText = state.signatory.trim();
           $('[data-field="signatureText"]').value = state.signatureText;
         }
+        if (profileKey) rememberBusinessProfile(profileKey);
         renderForm(); queueSave(); return;
       }
       if (event.target.closest('#clearSignatureButton')) {
@@ -384,6 +585,9 @@
         canvas.dataset.drawRevision = String(Number(canvas.dataset.drawRevision || 0) + 1);
         canvas.getContext('2d').clearRect(0, 0, canvas.width, canvas.height);
         state.drawnSignature = '';
+        state.businessProfileKey = businessKey(state.seller.name);
+        state.signatureOwnerKey = state.businessProfileKey;
+        if (state.businessProfileKey) rememberBusinessProfile(state.businessProfileKey);
         $('#signatureCanvasHint').textContent = 'Draw with your finger, mouse, or stylus.';
         renderInvoice(); queueSave(); return;
       }
@@ -392,7 +596,12 @@
       const removeUpload = event.target.closest('[data-remove]');
       if (removeUpload) {
         if (removeUpload.dataset.remove === 'background') state.background = '/assets/invoice-background.png';
-        if (removeUpload.dataset.remove === 'signature') state.signature = '';
+        if (removeUpload.dataset.remove === 'signature') {
+          state.signature = '';
+          state.businessProfileKey = businessKey(state.seller.name);
+          state.signatureOwnerKey = state.businessProfileKey;
+          if (state.businessProfileKey) rememberBusinessProfile(state.businessProfileKey);
+        }
         renderForm(); queueSave(); return;
       }
       const deleteButton = event.target.closest('[data-delete-doc]');
@@ -410,8 +619,49 @@
     $('.editor-column').addEventListener('input', event => {
       const field = event.target.closest('[data-field]');
       if (field) {
-        setByPath(state, field.dataset.field, field.value);
+        const path = field.dataset.field;
+        if (path === 'seller.name') {
+          if (!editingBusinessName) {
+            businessNameEditFromKey = state.businessProfileKey || businessKey(state.seller.name);
+            if (businessNameEditFromKey) rememberBusinessProfile(businessNameEditFromKey);
+            editingBusinessName = true;
+          }
+          const typedName = field.value;
+          const nextKey = businessKey(typedName);
+          const existingProfile = nextKey && nextKey !== businessNameEditFromKey ? getBusinessProfile(nextKey) : null;
+          if (existingProfile) {
+            const caretPosition = field.selectionStart;
+            applyBusinessProfile(nextKey, existingProfile, typedName);
+            editingBusinessName = false;
+            businessNameEditFromKey = '';
+            syncBusinessProfileFields(caretPosition);
+          } else {
+            state.seller.name = typedName;
+            state.businessProfileKey = nextKey;
+            if (nextKey !== businessNameEditFromKey) {
+              state.seller.address = '';
+              state.seller.phone = '';
+              state.signatory = '';
+              state.signature = '';
+              state.signatureText = '';
+              state.drawnSignature = '';
+              state.signatureMode = 'upload';
+              state.signatureOwnerKey = nextKey;
+              syncBusinessProfileFields(field.selectionStart);
+            } else {
+              renderInvoice();
+            }
+          }
+          queueSave();
+          return;
+        }
+        setByPath(state, path, field.value);
+        const profileKey = state.businessProfileKey || businessKey(state.seller.name);
+        if (path === 'signatureText') state.signatureOwnerKey = profileKey;
         renderInvoice();
+        if (path.startsWith('seller.') || path === 'signatory' || path === 'signatureText') {
+          if (profileKey) rememberBusinessProfile(profileKey);
+        }
         queueSave();
         return;
       }
@@ -422,6 +672,10 @@
         renderInvoice();
         queueSave();
       }
+    });
+
+    $('.editor-column').addEventListener('change', event => {
+      if (event.target.matches('[data-field="seller.name"]')) finishBusinessNameEdit();
     });
 
     $('.editor-column').addEventListener('click', event => {
@@ -448,6 +702,9 @@
       isDrawingSignature = false;
       if (state.signatureMode !== 'draw') return;
       state.drawnSignature = signatureCanvas.toDataURL('image/png');
+      state.businessProfileKey = businessKey(state.seller.name);
+      state.signatureOwnerKey = state.businessProfileKey;
+      if (state.businessProfileKey) rememberBusinessProfile(state.businessProfileKey);
       $('#signatureCanvasHint').textContent = 'Signature saved to your bill.';
       renderInvoice(); queueSave();
     };
@@ -506,6 +763,9 @@
       try {
         state.signature = await optimizeImage(file, 'signature');
         state.signatureMode = 'upload';
+        state.businessProfileKey = businessKey(state.seller.name);
+        state.signatureOwnerKey = state.businessProfileKey;
+        if (state.businessProfileKey) rememberBusinessProfile(state.businessProfileKey);
         renderForm(); queueSave(); showToast('Signature image added.');
       } catch { showToast('That image could not be opened.'); }
       event.target.value = '';
@@ -514,6 +774,7 @@
     $('#backButton').addEventListener('click', () => { renderDashboard(); openView('dashboard'); });
     $('#viewAllButton').addEventListener('click', () => { showAllDocs = !showAllDocs; renderDashboard(); });
     $('#saveButton').addEventListener('click', () => saveDocument());
+    $('#pngButton').addEventListener('click', exportInvoicePng);
     $('#printButton').addEventListener('click', () => {
       saveDocument(true);
       window.print();
@@ -552,6 +813,7 @@
   }
 
   $('#installButton').hidden = false;
+  if (state.seller.name.trim()) rememberBusinessProfile(businessKey(state.seller.name));
   renderForm();
   renderDashboard();
   bindEvents();

@@ -1,9 +1,10 @@
-const CACHE_NAME = 'receipt-studio-v12';
+const CACHE_NAME = 'receipt-studio-v13';
 const CORE_FILES = [
   '/',
   '/index.html',
   '/styles.css',
   '/app.js',
+  '/assets/html2canvas.min.js',
   '/manifest.webmanifest',
   '/assets/app-icon.svg',
   '/assets/invoice-background.png'
