@@ -15,3 +15,13 @@ Then open <http://localhost:4173>.
 There are no third-party dependencies. Invoice data and uploaded images stay in the current browser's local storage. Use **Print / Save PDF** and choose **Save as PDF** in the print dialog.
 
 To install on a phone, host the folder on an HTTPS website, open it in the mobile browser, and choose **Install app** or **Add to Home Screen**. The local server is only for previewing on this computer.
+
+## Deploy to Cloudflare
+
+The static app is configured for Cloudflare Workers. Install dependencies with `npm install`, set `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` in your shell, then run:
+
+```powershell
+npm run deploy
+```
+
+Only the website files are published; local server and project files are excluded by `.assetsignore`.

@@ -1,0 +1,25 @@
+# wrangler files
+.wrangler
+.dev.vars*
+!.dev.vars.example
+.env*
+!.env.example
+/_worker.js
+/_routes.json
+/functions
+node_modules
+.git
+/.gitignore
+/.assetsignore
+/.wrangler/
+/.dev.vars*
+/.env*
+/README.md
+/server.js
+/package.json
+/package-lock.json
+/wrangler.jsonc
+/deploy/
+.DS_Store
+.npmrc
+/.claude/
