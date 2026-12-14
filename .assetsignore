@@ -22,4 +22,3 @@ node_modules
 /deploy/
 .DS_Store
 .npmrc
-/.claude/
